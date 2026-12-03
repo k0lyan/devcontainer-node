@@ -1,0 +1,31 @@
+# devcontainer
+
+Shared dev container setup for my projects:
+
+- **`image/`**: the base image `ghcr.io/k0lyan/devcontainer`, built for amd64 and arm64 by [`.github/workflows/image.yml`](.github/workflows/image.yml). It is rebuilt on every push to `image/` and once a month. It contains:
+  - Node (24 by default) with yarn v1, plus pnpm through corepack
+  - git, and gh set up as git's GitHub credential helper
+  - the Claude Code command-line tool
+  - Chromium and fonts
+- **`scripts/host-auth.sh`**: runs on the host as the devcontainer `initializeCommand` and writes `.devcontainer/.env.host`, which compose loads into the container. That file holds:
+  - `GH_TOKEN`: the host git's github.com credential, so git push and gh work inside the container
+  - your git commit name and email
+  - `CLAUDE_CODE_OAUTH_TOKEN`: a long-lived Claude Code token, if one is set up (see below)
+- **`template/`**: a starter `.devcontainer/` (devcontainer.json, compose.yml, post-create.sh).
+
+## Use in a project
+
+```sh
+./install.sh ~/Documents/Projects/<project> [<name>]
+```
+
+- **`host-auth.sh`** is always overwritten, so rerun `install.sh` after changing it here.
+- **Template files** are only created when they are missing. After that the project owns them: add services, ports and extensions there.
+- **Project-specific tools** go in the project's own `.devcontainer/Dockerfile`, starting `FROM ghcr.io/k0lyan/devcontainer:latest`. In its compose file, replace `image:` with `build: .`.
+
+## One-time host setup
+
+- **Pull access:** `docker login ghcr.io` with a token that has `read:packages`. The image is private because this repo is private.
+- **Claude login:** run `claude setup-token` and save the token to `~/.devcontainer-claude/oauth-token`. Every container then starts logged in. Without it, log in once inside each container.
+- **Claude settings:** each project's history and settings are kept on the host in `~/.devcontainer-claude/<name>`.
+- **Portless URLs:** for `<name>.localhost`, run the shared Traefik on the host (Traefik v3, Docker provider, `traefik` network).

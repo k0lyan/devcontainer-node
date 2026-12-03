@@ -1,0 +1,44 @@
+name: Image
+# Builds image/Dockerfile to ghcr.io/<owner>/<repo> so projects' "Reopen in Container" pulls instead of building.
+# Multi-arch: amd64 (Linux/Windows hosts) + arm64 (Apple Silicon).
+on:
+  push:
+    branches: [main]
+    paths: [image/**, .github/workflows/image.yml]
+  schedule:
+    - cron: '0 3 1 * *' # monthly: pick up base-image, apt and Claude Code updates
+  workflow_dispatch:
+
+concurrency:
+  group: image
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, packages: write }
+    env:
+      NODE_VERSION: '24'
+    steps:
+      - uses: actions/checkout@v7
+      - id: name
+        run: echo "value=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: image
+          platforms: linux/amd64,linux/arm64
+          build-args: NODE_VERSION=${{ env.NODE_VERSION }}
+          push: true
+          tags: |
+            ${{ steps.name.outputs.value }}:latest
+            ${{ steps.name.outputs.value }}:node${{ env.NODE_VERSION }}
+            ${{ steps.name.outputs.value }}:${{ github.sha }}
+          cache-from: type=gha,scope=image
+          cache-to: type=gha,mode=max,scope=image
