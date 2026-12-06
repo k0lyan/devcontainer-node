@@ -2,7 +2,7 @@
 	"name": "__NAME__",
 	"dockerComposeFile": ["compose.yml"],
 	"service": "app",
-	"workspaceFolder": "/workspace",
+	"workspaceFolder": "/workspaces/__NAME__",
 	"shutdownAction": "stopCompose",
 	"remoteUser": "node",
 	"initializeCommand": "bash .devcontainer/host-auth.sh __NAME__",
@@ -11,8 +11,6 @@
 		"vscode": {
 			"extensions": ["dbaeumer.vscode-eslint", "esbenp.prettier-vscode", "Anthropic.claude-code"],
 			"settings": {
-				// project name first, so windows are easy to tell apart (the folder is /workspace in every container)
-				"window.title": "__NAME__${separator}${dirty}${activeEditorShort}",
 				"editor.formatOnSave": true,
 				"editor.defaultFormatter": "esbenp.prettier-vscode",
 				"typescript.tsdk": "node_modules/typescript/lib"

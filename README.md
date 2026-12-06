@@ -7,12 +7,13 @@ Shared dev container setup for Node projects (VS Code Dev Containers + docker co
   - git, and gh set up as git's GitHub credential helper
   - the Claude Code command-line tool
   - Chromium and fonts
+  - passwordless `sudo` for `node` (dev-only image)
   - Playwright: system libraries plus Chromium's headless shell in `/ms-playwright` (`PLAYWRIGHT_VERSION` build arg) — enough for headless test runs. A project on another Playwright version runs `playwright install --only-shell chromium` in its `post-create.sh`; that only downloads when the browser revisions differ. Headed runs (`--headed`, `--ui`) need `playwright install chromium`; WebKit needs `playwright install webkit` plus `playwright install-deps webkit` as root in the project's Dockerfile.
 - **`scripts/host-auth.sh`**: runs on the host as the devcontainer `initializeCommand` and writes `.devcontainer/.env.host`, which compose loads into the container. That file holds:
   - `GH_TOKEN`: the host git's github.com credential, so git push and gh work inside the container
   - your git commit name and email
   - `CLAUDE_CODE_OAUTH_TOKEN`: a long-lived Claude Code token, if one is set up (see below)
-- **`template/`**: a starter `.devcontainer/` (devcontainer.json, compose.yml, post-create.sh).
+- **`template/`**: a starter `.devcontainer/` (devcontainer.json, compose.yml, post-create.sh). The code is mounted at `/workspaces/<name>`, so VS Code's title bar, Explorer and Open Recent show the project's name; `node_modules` is a named volume.
 
 ## Use in a project
 

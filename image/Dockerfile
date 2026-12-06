@@ -6,7 +6,7 @@ FROM node:${NODE_VERSION}-bookworm
 
 # git/gh for the workflow, system Chromium + fonts for Puppeteer / chrome-devtools MCP
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      git curl ca-certificates gnupg unzip jq procps less openssh-client \
+      git curl ca-certificates gnupg unzip jq procps less openssh-client sudo \
       chromium fonts-liberation fonts-dejavu-core fonts-noto-color-emoji \
       libnss3 libatk-bridge2.0-0 libdrm2 libxkbcommon0 libgbm1 libasound2 libxshmfence1 \
     && curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg -o /usr/share/keyrings/githubcli-archive-keyring.gpg \
@@ -46,15 +46,19 @@ RUN npx -y playwright@${PLAYWRIGHT_VERSION} install-deps chromium \
     && rm -rf /var/lib/apt/lists/* /root/.npm
 
 # corepack: pnpm (and yarn berry) on demand, pinned by package.json#packageManager; yarn v1 ships with the image.
-# Volume mount points pre-created so named volumes start out owned by `node`.
+# Volume mount points pre-created so named volumes start out owned by `node`. Projects live in
+# /workspaces/<name> (the folder name is what VS Code shows); their node_modules volume can't be
+# pre-created here, so post-create claims it with the passwordless sudo below (dev-only image).
+# /workspace/node_modules: the old /workspace layout, until every project has moved.
 RUN corepack enable \
-    && mkdir -p /workspace/node_modules /home/node/.claude /home/node/.cache/yarn /home/node/.local/share/pnpm/store /ms-playwright \
-    && chown -R node:node /workspace /home/node /ms-playwright
+    && echo 'node ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/node && chmod 0440 /etc/sudoers.d/node \
+    && mkdir -p /workspaces /workspace/node_modules /home/node/.claude /home/node/.cache/yarn /home/node/.local/share/pnpm/store /ms-playwright \
+    && chown -R node:node /workspaces /workspace /home/node /ms-playwright
 
 USER node
 RUN npx -y playwright@${PLAYWRIGHT_VERSION} install --only-shell chromium \
     && rm -rf /home/node/.npm
 # Claude Code CLI for the terminal (the VS Code extension bundles its own); native install → ~/.local/bin
 RUN curl -fsSL https://claude.ai/install.sh | bash && claude --version
-WORKDIR /workspace
+WORKDIR /workspaces
 CMD ["sleep", "infinity"]

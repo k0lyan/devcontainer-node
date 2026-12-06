@@ -6,10 +6,10 @@ services:
     # starting `FROM ghcr.io/k0lyan/devcontainer-node:latest` and swap `image:` for `build: .`
     image: ghcr.io/k0lyan/devcontainer-node:latest
     command: sleep infinity
-    working_dir: /workspace
+    working_dir: /workspaces/__NAME__
     volumes:
-      - ..:/workspace:cached
-      - node_modules:/workspace/node_modules
+      - ..:/workspaces/__NAME__:cached
+      - node_modules:/workspaces/__NAME__/node_modules
       - pkg-cache:/home/node/.cache
       - pnpm-store:/home/node/.local/share/pnpm/store
       # Claude Code settings/history, kept on the host so a rebuild keeps them; the login itself is the

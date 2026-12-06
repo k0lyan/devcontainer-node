@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd /workspace
+cd "$(dirname "$0")/.."
+
+# a new node_modules volume mounted at /workspaces/<name> starts out owned by root
+[ -O node_modules ] || sudo chown node:node node_modules
 
 # install with whichever package manager the lockfile belongs to
 if [ -f pnpm-lock.yaml ]; then
