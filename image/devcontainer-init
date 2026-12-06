@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Shared setup every project's .devcontainer/post-create.sh runs first (github.com/k0lyan/devcontainer-node).
+# Run it from the project root; project-specific steps (migrations, seeds …) follow it in post-create.
+# Shipping it in the image means a fix here reaches every project with the next image rebuild.
+set -euo pipefail
+
+# 1. A fresh node_modules volume mounted at /workspaces/<name> starts out owned by root (the image
+#    can't pre-create a per-project path).
+if [ -d node_modules ] && [ ! -O node_modules ]; then
+  sudo chown node:node node_modules
+fi
+
+# 2. Claude Code keys its history and per-project settings by path. Projects used to be mounted at
+#    /workspace; carry those over to this path once.
+claude_dir=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
+if [ "$PWD" != /workspace ]; then
+  key=$(pwd | sed 's/[^a-zA-Z0-9]/-/g')
+  if [ -d "$claude_dir/projects/-workspace" ] && [ ! -e "$claude_dir/projects/$key" ]; then
+    mv "$claude_dir/projects/-workspace" "$claude_dir/projects/$key"
+    echo "devcontainer-init: moved Claude history from /workspace"
+  fi
+  cfg=$claude_dir/.claude.json
+  if [ -f "$cfg" ] && jq -e --arg p "$PWD" '.projects["/workspace"] != null and .projects[$p] == null' "$cfg" >/dev/null; then
+    jq --arg p "$PWD" '.projects[$p] = .projects["/workspace"] | del(.projects["/workspace"])' "$cfg" > "$cfg.tmp"
+    mv "$cfg.tmp" "$cfg"
+  fi
+fi
+
+# 3. Dependencies, with whichever package manager the lockfile belongs to.
+if [ -f pnpm-lock.yaml ]; then
+  pnpm install --frozen-lockfile || pnpm install
+elif [ -f yarn.lock ]; then
+  yarn install --frozen-lockfile || yarn install
+elif [ -f package-lock.json ]; then
+  npm ci || npm install
+elif [ -f package.json ]; then
+  npm install
+fi
+
+# 4. Playwright's Chromium headless shell for the project's own @playwright/test version. The image has
+#    it for its PLAYWRIGHT_VERSION, so this only downloads when the revisions differ. Finds the package
+#    dir or, with pnpm, its symlink — at the root or in a workspace package (e.g. apps/admin).
+pw=$(find . -maxdepth 5 -name .pnpm -prune -o -path '*/node_modules/@playwright/test' -print -quit 2>/dev/null)
+if [ -n "$pw" ]; then
+  (cd "${pw%%/node_modules/*}" && npx --no-install playwright install --only-shell chromium)
+fi

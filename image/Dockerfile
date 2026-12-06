@@ -55,6 +55,9 @@ RUN corepack enable \
     && mkdir -p /workspaces /workspace/node_modules /home/node/.claude /home/node/.cache/yarn /home/node/.local/share/pnpm/store /ms-playwright \
     && chown -R node:node /workspaces /workspace /home/node /ms-playwright
 
+# shared first step of every project's post-create.sh: node_modules volume, Claude history, deps, Playwright
+COPY --chmod=755 devcontainer-init /usr/local/bin/devcontainer-init
+
 USER node
 RUN npx -y playwright@${PLAYWRIGHT_VERSION} install --only-shell chromium \
     && rm -rf /home/node/.npm
