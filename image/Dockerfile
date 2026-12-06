@@ -1,10 +1,10 @@
 # Shared devcontainer base image: ghcr.io/k0lyan/devcontainer (built by .github/workflows/image.yml,
 # amd64 + arm64). Projects use it directly (`image:` in compose.yml) or extend it (`FROM` in their own
-# .devcontainer/Dockerfile) for project-specific tools (postgres client, Ansible, Playwright browsers …).
+# .devcontainer/Dockerfile) for project-specific tools (postgres client, Ansible …).
 ARG NODE_VERSION=24
 FROM node:${NODE_VERSION}-bookworm
 
-# git/gh for the workflow, Chromium + fonts for Playwright / Puppeteer / chrome-devtools MCP
+# git/gh for the workflow, system Chromium + fonts for Puppeteer / chrome-devtools MCP
 RUN apt-get update && apt-get install -y --no-install-recommends \
       git curl ca-certificates gnupg unzip jq procps less openssh-client \
       chromium fonts-liberation fonts-dejavu-core fonts-noto-color-emoji \
@@ -31,16 +31,29 @@ ENV LANG=C.UTF-8 \
     COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
     PUPPETEER_SKIP_DOWNLOAD=1 \
     PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
     TURBO_TELEMETRY_DISABLED=1 \
     DO_NOT_TRACK=1
+
+# Playwright e2e: system libs as root here, the browser as `node` below. Only Chromium's headless shell
+# (~280 MB) — what headless test runs launch; full Chromium (headed/--ui, ~410 MB) and WebKit (~280 MB +
+# GStreamer libs) aren't used by any project, install them per project if one needs them. Browsers live in
+# PLAYWRIGHT_BROWSERS_PATH=/ms-playwright, outside ~/.cache, so the projects' cache volume can't hide or
+# stale them. A project on another @playwright/test version re-runs the install in its post-create
+# (a no-op when the browser revisions match).
+ARG PLAYWRIGHT_VERSION=1.65.2
+RUN npx -y playwright@${PLAYWRIGHT_VERSION} install-deps chromium \
+    && rm -rf /var/lib/apt/lists/* /root/.npm
 
 # corepack: pnpm (and yarn berry) on demand, pinned by package.json#packageManager; yarn v1 ships with the image.
 # Volume mount points pre-created so named volumes start out owned by `node`.
 RUN corepack enable \
-    && mkdir -p /workspace/node_modules /home/node/.claude /home/node/.cache/yarn /home/node/.local/share/pnpm/store \
-    && chown -R node:node /workspace /home/node
+    && mkdir -p /workspace/node_modules /home/node/.claude /home/node/.cache/yarn /home/node/.local/share/pnpm/store /ms-playwright \
+    && chown -R node:node /workspace /home/node /ms-playwright
 
 USER node
+RUN npx -y playwright@${PLAYWRIGHT_VERSION} install --only-shell chromium \
+    && rm -rf /home/node/.npm
 # Claude Code CLI for the terminal (the VS Code extension bundles its own); native install → ~/.local/bin
 RUN curl -fsSL https://claude.ai/install.sh | bash && claude --version
 WORKDIR /workspace

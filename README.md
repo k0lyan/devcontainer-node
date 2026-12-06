@@ -7,6 +7,7 @@ Shared dev container setup for my projects:
   - git, and gh set up as git's GitHub credential helper
   - the Claude Code command-line tool
   - Chromium and fonts
+  - Playwright: system libraries plus Chromium's headless shell in `/ms-playwright` (`PLAYWRIGHT_VERSION` build arg) — enough for headless test runs. A project on another Playwright version runs `playwright install --only-shell chromium` in its `post-create.sh`; that only downloads when the browser revisions differ. Headed runs (`--headed`, `--ui`) need `playwright install chromium`; WebKit needs `playwright install webkit` plus `playwright install-deps webkit` as root in the project's Dockerfile.
 - **`scripts/host-auth.sh`**: runs on the host as the devcontainer `initializeCommand` and writes `.devcontainer/.env.host`, which compose loads into the container. That file holds:
   - `GH_TOKEN`: the host git's github.com credential, so git push and gh work inside the container
   - your git commit name and email
@@ -28,4 +29,5 @@ Shared dev container setup for my projects:
 - **Pull access:** `docker login ghcr.io` with a token that has `read:packages`. The image is private because this repo is private.
 - **Claude login:** run `claude setup-token` and save the token to `~/.devcontainer-claude/oauth-token`. Every container then starts logged in. Without it, log in once inside each container.
 - **Claude settings:** each project's history and settings are kept on the host in `~/.devcontainer-claude/<name>`.
+- **Docker MTU behind a VPN:** if downloads inside containers or builds reset or time out while the host is fine, the VPN tunnel's MTU is lower than Docker's 1500. Set `"mtu"` and `"default-network-opts": {"bridge": {"com.docker.network.driver.mtu": "<tunnel mtu>"}}` in `/etc/docker/daemon.json` and restart Docker, or build with `--network=host`.
 - **Portless URLs:** for `<name>.localhost`, run the shared Traefik on the host (Traefik v3, Docker provider, `traefik` network).
