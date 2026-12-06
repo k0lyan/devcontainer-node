@@ -2,9 +2,9 @@ name: __NAME__-dev
 
 services:
   app:
-    # shared base image (github.com/k0lyan/devcontainer). Project-specific tools: add a Dockerfile here
-    # starting `FROM ghcr.io/k0lyan/devcontainer:latest` and swap `image:` for `build: .`
-    image: ghcr.io/k0lyan/devcontainer:latest
+    # shared base image (github.com/k0lyan/devcontainer-node). Project-specific tools: add a Dockerfile here
+    # starting `FROM ghcr.io/k0lyan/devcontainer-node:latest` and swap `image:` for `build: .`
+    image: ghcr.io/k0lyan/devcontainer-node:latest
     command: sleep infinity
     working_dir: /workspace
     volumes:

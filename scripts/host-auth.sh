@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Managed by github.com/k0lyan/devcontainer (scripts/host-auth.sh) — edit it there and rerun its install.sh.
+# Managed by github.com/k0lyan/devcontainer-node (scripts/host-auth.sh) — edit it there and rerun its install.sh.
 # Runs on the HOST (devcontainer `initializeCommand`) before the container starts and writes .env.host
 # (gitignored by `.env.*`), which compose.yml loads into the container. Never fails the container start:
 # whatever is missing is reported and skipped. Project-agnostic: usage `host-auth.sh <project>`, where

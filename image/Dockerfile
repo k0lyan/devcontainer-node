@@ -1,4 +1,4 @@
-# Shared devcontainer base image: ghcr.io/k0lyan/devcontainer (built by .github/workflows/image.yml,
+# Shared devcontainer base image: ghcr.io/k0lyan/devcontainer-node (built by .github/workflows/image.yml,
 # amd64 + arm64). Projects use it directly (`image:` in compose.yml) or extend it (`FROM` in their own
 # .devcontainer/Dockerfile) for project-specific tools (postgres client, Ansible …).
 ARG NODE_VERSION=24
