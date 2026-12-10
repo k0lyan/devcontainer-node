@@ -1,0 +1,47 @@
+# Managed by github.com/k0lyan/devcontainer-node (managed/compose.base.yml) — edit it there and rerun its install.sh.
+# The shared part of the dev stack: devcontainer.json lists it before the project's compose.yml, which compose
+# merges on top (its own image/build, ports, environment, labels and services). By hand:
+#   docker compose -f .devcontainer/compose.base.yml -f .devcontainer/compose.yml up -d
+name: __NAME__-dev
+
+services:
+  app:
+    command: sleep infinity
+    working_dir: /workspaces/__NAME__
+    volumes:
+      # /workspaces/<name>: VS Code's title bar, Explorer and Open Recent show the project's name
+      - ..:/workspaces/__NAME__:cached
+      - node_modules:/workspaces/__NAME__/node_modules
+      - pkg-cache:/home/node/.cache
+      - pnpm-store:/home/node/.local/share/pnpm/store
+      # Claude Code settings/history, kept on the host so a rebuild keeps them; the login itself is the
+      # host's CLAUDE_CODE_OAUTH_TOKEN from .env.host (host-auth.sh), or a login made inside the container
+      - ${HOME}/.devcontainer-claude/__NAME__:/home/node/.claude
+    # GH_TOKEN, git commit identity and CLAUDE_CODE_OAUTH_TOKEN from the host, written by host-auth.sh (initializeCommand)
+    env_file:
+      - path: .env.host
+        required: false
+    environment:
+      TZ: Asia/Almaty
+    extra_hosts:
+      - 'host.docker.internal=host-gateway'
+    networks: [default, traefik]
+    # portless __NAME__.localhost through the shared host Traefik. Another port: override the service's
+    # port label in compose.yml; more hosts: add routers there (each with its own `.service=`)
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik
+      - traefik.http.routers.__NAME__.rule=Host(`__NAME__.localhost`)
+      - traefik.http.routers.__NAME__.service=__NAME__
+      - traefik.http.services.__NAME__.loadbalancer.server.port=5173
+
+networks:
+  # shared with the host Traefik; not `external`, so the stack still starts (and creates it)
+  # on a machine without that proxy
+  traefik:
+    name: traefik
+
+volumes:
+  node_modules:
+  pkg-cache:
+  pnpm-store:

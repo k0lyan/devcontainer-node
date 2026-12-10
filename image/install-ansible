@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Ansible for a project's server provisioning (github.com/k0lyan/devcontainer-node). In the project's
+# .devcontainer/Dockerfile, as `node`:   RUN install-ansible ansible.posix community.general
+# ansible-core goes in with pipx (~/.local/bin); the arguments are Galaxy collections to add.
+set -euo pipefail
+
+pipx install ansible-core
+[ $# -eq 0 ] && exit 0
+
+# Galaxy (behind Cloudflare) has transient DNS/HTTP failures; retry instead of failing the whole build
+for i in 1 2 3 4 5; do
+  ansible-galaxy collection install "$@" && exit 0
+  echo "install-ansible: galaxy failed, retry $i" >&2
+  sleep $((i * 5))
+done
+exit 1

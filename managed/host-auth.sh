@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Managed by github.com/k0lyan/devcontainer-node (scripts/host-auth.sh) — edit it there and rerun its install.sh.
+# Managed by github.com/k0lyan/devcontainer-node (managed/host-auth.sh) — edit it there and rerun its install.sh.
 # Runs on the HOST (devcontainer `initializeCommand`) before the container starts and writes .env.host
-# (gitignored by `.env.*`), which compose.yml loads into the container. Never fails the container start:
+# (gitignored), which compose.base.yml loads into the container. Never fails the container start:
 # whatever is missing is reported and skipped. Project-agnostic: usage `host-auth.sh <project>`, where
-# <project> names the ~/.devcontainer-claude/<project> dir that compose.yml mounts as ~/.claude.
+# <project> names the ~/.devcontainer-claude/<project> dir that compose.base.yml mounts as ~/.claude.
 #  - GH_TOKEN: the host git's github.com credential (Keychain, gh, whatever the host uses). Inside, git
 #    authenticates via `gh auth git-credential`, which reads GH_TOKEN.
 #  - GIT_{AUTHOR,COMMITTER}_{NAME,EMAIL}: the host's commit identity (the container has no ~/.gitconfig).

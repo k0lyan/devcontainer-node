@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Shared setup every project's .devcontainer/post-create.sh runs first (github.com/k0lyan/devcontainer-node).
-# Run it from the project root; project-specific steps (migrations, seeds …) follow it in post-create.
-# Shipping it in the image means a fix here reaches every project with the next image rebuild.
+# Shared post-create of every project (github.com/k0lyan/devcontainer-node). The image's devcontainer.metadata
+# runs it in the workspace folder, before the project's own postCreateCommand (migrations, seeds …), so a
+# project doesn't call it. Shipping it in the image means a fix here reaches every project with the next
+# image rebuild.
 set -euo pipefail
 
 # 1. A fresh node_modules volume mounted at /workspaces/<name> starts out owned by root (the image

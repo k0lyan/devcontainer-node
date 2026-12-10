@@ -1,12 +1,13 @@
 # Shared devcontainer base image: ghcr.io/k0lyan/devcontainer-node (built by .github/workflows/image.yml,
 # amd64 + arm64). Projects use it directly (`image:` in compose.yml) or extend it (`FROM` in their own
-# .devcontainer/Dockerfile) for project-specific tools (postgres client, Ansible …).
+# .devcontainer/Dockerfile) for project-specific tools (ffmpeg, extra fonts, Ansible via install-ansible …).
 ARG NODE_VERSION=24
 FROM node:${NODE_VERSION}-bookworm
 
-# git/gh for the workflow, system Chromium + fonts for Puppeteer / chrome-devtools MCP
+# git/gh for the workflow, system Chromium + fonts for Puppeteer / chrome-devtools MCP, psql for the projects'
+# postgres services, pipx for Python CLIs (install-ansible)
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      git curl ca-certificates gnupg unzip jq procps less openssh-client sudo \
+      git curl ca-certificates gnupg unzip jq procps less openssh-client sudo postgresql-client pipx \
       chromium fonts-liberation fonts-dejavu-core fonts-noto-color-emoji \
       libnss3 libatk-bridge2.0-0 libdrm2 libxkbcommon0 libgbm1 libasound2 libxshmfence1 \
     && curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg -o /usr/share/keyrings/githubcli-archive-keyring.gpg \
@@ -55,8 +56,26 @@ RUN corepack enable \
     && mkdir -p /workspaces /workspace/node_modules /home/node/.claude /home/node/.cache/yarn /home/node/.local/share/pnpm/store /ms-playwright \
     && chown -R node:node /workspaces /workspace /home/node /ms-playwright
 
-# shared first step of every project's post-create.sh: node_modules volume, Claude history, deps, Playwright
-COPY --chmod=755 devcontainer-init /usr/local/bin/devcontainer-init
+# devcontainer-init: the shared post-create (node_modules volume, Claude history, deps, Playwright), run by
+# the metadata below. install-ansible: `RUN install-ansible <collections…>` in a project's Dockerfile.
+COPY --chmod=755 devcontainer-init install-ansible /usr/local/bin/
+
+# The shared part of every project's devcontainer.json, carried by the image (and by images built FROM it):
+# the Dev Containers extension merges it under the project's own devcontainer.json — extensions are added
+# together, the project's settings win key by key, and this postCreateCommand runs before the project's.
+LABEL devcontainer.metadata='[{ \
+  "remoteUser": "node", \
+  "postCreateCommand": "devcontainer-init", \
+  "otherPortsAttributes": { "onAutoForward": "ignore" }, \
+  "customizations": { "vscode": { \
+    "extensions": ["dbaeumer.vscode-eslint", "esbenp.prettier-vscode", "Anthropic.claude-code"], \
+    "settings": { \
+      "editor.formatOnSave": true, \
+      "editor.defaultFormatter": "esbenp.prettier-vscode", \
+      "typescript.tsdk": "node_modules/typescript/lib" \
+    } \
+  } } \
+}]'
 
 USER node
 RUN npx -y playwright@${PLAYWRIGHT_VERSION} install --only-shell chromium \

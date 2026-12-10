@@ -1,23 +1,10 @@
 {
+	// Shared settings (user, base extensions and editor settings, port handling, the devcontainer-init
+	// post-create) come from the image's devcontainer.metadata; add only this project's own here.
+	// Own setup steps (migrations, seeds …): "postCreateCommand": "bash .devcontainer/post-create.sh".
 	"name": "__NAME__",
-	"dockerComposeFile": ["compose.yml"],
+	"dockerComposeFile": ["compose.base.yml", "compose.yml"],
 	"service": "app",
 	"workspaceFolder": "/workspaces/__NAME__",
-	"shutdownAction": "stopCompose",
-	"remoteUser": "node",
-	"initializeCommand": "bash .devcontainer/host-auth.sh __NAME__",
-	"postCreateCommand": "bash .devcontainer/post-create.sh",
-	"customizations": {
-		"vscode": {
-			"extensions": ["dbaeumer.vscode-eslint", "esbenp.prettier-vscode", "Anthropic.claude-code"],
-			"settings": {
-				"editor.formatOnSave": true,
-				"editor.defaultFormatter": "esbenp.prettier-vscode",
-				"typescript.tsdk": "node_modules/typescript/lib"
-			}
-		}
-	},
-	"otherPortsAttributes": {
-		"onAutoForward": "ignore"
-	}
+	"initializeCommand": "bash .devcontainer/host-auth.sh __NAME__"
 }
