@@ -45,6 +45,13 @@ for f in "$here"/template/*; do
   fi
 done
 
+# the managed files above belong to the image major the template names (README «Versions»)
+major=$(sed -n 's#.*ghcr\.io/k0lyan/devcontainer-node:\([^[:space:]`]*\).*#\1#p' "$here/template/compose.yml" | head -1)
+{ grep -rnoE "ghcr\.io/k0lyan/devcontainer-node:[^[:space:]\`]+" "$dest" 2>/dev/null || true; } \
+  | { grep -v ":$major\$" || true; } | while IFS= read -r hit; do
+  echo "  WARNING  ${hit#"$target"/} — these files are for :$major; update the tag in the same commit" >&2
+done
+
 # host-auth.sh writes secrets to .devcontainer/.env.host
 if ! git -C "$target" check-ignore -q .devcontainer/.env.host 2>/dev/null; then
   printf '\n# devcontainer: host credentials written by host-auth.sh\n.devcontainer/.env.host\n' >> "$target/.gitignore"

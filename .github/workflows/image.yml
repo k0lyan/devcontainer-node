@@ -1,16 +1,23 @@
 name: Image
 # Builds image/Dockerfile to ghcr.io/<owner>/<repo> so projects' "Reopen in Container" pulls instead of building.
 # Multi-arch: amd64 (Linux/Windows hosts) + arm64 (Apple Silicon).
+#
+# Tags (projects use the major, e.g. :1 — see README «Versions»):
+#   release tag vX.Y.Z pushed      → X.Y.Z (never rebuilt), X.Y, X, latest
+#   monthly / manual run           → the newest release rebuilt (base image, apt, Claude Code updates):
+#                                    X.Y, X, latest move to it; X.Y.Z stays as released
+#   push to main touching image/   → main, sha-<short>: for trying a change before releasing it
 on:
   push:
     branches: [main]
+    tags: ['v*'] # path filters don't apply to tag pushes
     paths: [image/**, .github/workflows/image.yml]
   schedule:
-    - cron: '0 3 1 * *' # monthly: pick up base-image, apt and Claude Code updates
+    - cron: '0 3 1 * *'
   workflow_dispatch:
 
 concurrency:
-  group: image
+  group: image-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -18,27 +25,57 @@ jobs:
     runs-on: ubuntu-latest
     permissions: { contents: read, packages: write }
     env:
-      NODE_VERSION: '24'
+      NODE_VERSION: '24' # a Node major upgrade is a breaking change: release it as a new major
     steps:
       - uses: actions/checkout@v7
-      - id: name
-        run: echo "value=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+        with:
+          fetch-depth: 0 # the release tags, for the monthly rebuild
+      - id: tags
+        name: Pick the tags
+        run: |
+          set -euo pipefail
+          image=ghcr.io/${GITHUB_REPOSITORY,,}
+          semver='^v([0-9]+)\.([0-9]+)\.([0-9]+)$'
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF_TYPE" = branch ]; then
+            tags="$image:main $image:sha-${GITHUB_SHA::7}"
+          else
+            if [ "$GITHUB_EVENT_NAME" = push ]; then
+              release=$GITHUB_REF_NAME
+              [[ $release =~ $semver ]] || { echo "::error::release tags look like v1.2.3, got $release"; exit 1; }
+            else
+              release=$(git tag --list 'v*' --sort=-v:refname | grep -E "$semver" | head -1 || true)
+              if [ -z "$release" ]; then
+                echo "::notice::no release tag yet, nothing to rebuild"
+                echo "skip=true" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              git checkout --quiet "$release"
+            fi
+            [[ $release =~ $semver ]]
+            major=${BASH_REMATCH[1]} minor=${BASH_REMATCH[2]}
+            tags="$image:$major.$minor $image:$major $image:latest"
+            # the exact version is published once, from the release push, and never overwritten
+            if [ "$GITHUB_EVENT_NAME" = push ]; then tags="$image:${release#v} $tags"; fi
+          fi
+          echo "building $tags"
+          { echo 'tags<<EOF'; tr ' ' '\n' <<< "$tags"; echo EOF; } >> "$GITHUB_OUTPUT"
       - uses: docker/setup-qemu-action@v4
+        if: steps.tags.outputs.skip != 'true'
       - uses: docker/setup-buildx-action@v4
+        if: steps.tags.outputs.skip != 'true'
       - uses: docker/login-action@v4
+        if: steps.tags.outputs.skip != 'true'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/build-push-action@v7
+        if: steps.tags.outputs.skip != 'true'
         with:
           context: image
           platforms: linux/amd64,linux/arm64
           build-args: NODE_VERSION=${{ env.NODE_VERSION }}
           push: true
-          tags: |
-            ${{ steps.name.outputs.value }}:latest
-            ${{ steps.name.outputs.value }}:node${{ env.NODE_VERSION }}
-            ${{ steps.name.outputs.value }}:${{ github.sha }}
+          tags: ${{ steps.tags.outputs.tags }}
           cache-from: type=gha,scope=image
           cache-to: type=gha,mode=max,scope=image

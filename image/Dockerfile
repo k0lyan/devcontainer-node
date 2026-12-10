@@ -1,6 +1,7 @@
-# Shared devcontainer base image: ghcr.io/k0lyan/devcontainer-node (built by .github/workflows/image.yml,
-# amd64 + arm64). Projects use it directly (`image:` in compose.yml) or extend it (`FROM` in their own
-# .devcontainer/Dockerfile) for project-specific tools (ffmpeg, extra fonts, Ansible via install-ansible …).
+# Shared devcontainer base image: ghcr.io/k0lyan/devcontainer-node:<major>, built from release tags by
+# .github/workflows/image.yml (amd64 + arm64). A breaking change here needs a new major (README «Versions»).
+# Projects use it directly (`image:` in compose.yml) or extend it (`FROM` in their own .devcontainer/Dockerfile)
+# for project-specific tools (ffmpeg, extra fonts, Ansible via install-ansible …).
 ARG NODE_VERSION=24
 FROM node:${NODE_VERSION}-bookworm
 

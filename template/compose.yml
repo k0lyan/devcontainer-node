@@ -2,8 +2,9 @@
 # workspace and cache volumes, host credentials, TZ, __NAME__.localhost through Traefik).
 services:
   app:
-    # shared base image (github.com/k0lyan/devcontainer-node). Project-specific tools: add a Dockerfile here
-    # starting `FROM ghcr.io/k0lyan/devcontainer-node:latest` and swap `image:` for `build: .`
-    image: ghcr.io/k0lyan/devcontainer-node:latest
+    # shared base image (github.com/k0lyan/devcontainer-node), major version 1: fixes arrive with a pull, a
+    # breaking change is a new major (its README, «Versions»). Project-specific tools: add a Dockerfile here
+    # starting `FROM ghcr.io/k0lyan/devcontainer-node:1` and swap `image:` for `build: .`
+    image: ghcr.io/k0lyan/devcontainer-node:1
     # ports:
     #   - '7x73:5173'
